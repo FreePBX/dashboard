@@ -104,7 +104,7 @@ class Statistics {
 		$index = 0;
 		foreach (array_keys($disks) as $d) {
 			foreach ($vars as $v) {
-				$disks[$d][$v] = $lastsi['psi.FileSystem.Mount.'.$d.'.@attributes.'.$v];
+				$disks[$d][$v] = $lastsi['psi.FileSystem.Mount.'.$d.'.@attributes.'.$v] ?? '';
 			}
 
 			// We don't care about tmpfs's
@@ -127,10 +127,16 @@ class Statistics {
 		$count = 0;
 		foreach ($si as $utime => $row) {
 			$key = $utime * 1000;
+			$pctByMount = [];
+			foreach ($row as $k => $v) {
+				if (preg_match('/^psi\.FileSystem\.Mount\.(\d+)\.@attributes\.MountPoint$/', (string) $k, $m)) {
+					$pctByMount[$v] = (int) ($row["psi.FileSystem.Mount.{$m[1]}.@attributes.Percent"] ?? 0);
+				}
+			}
 			// Loop through our known disks and get the percentage used
 			foreach ($disks as $diskid => $val) {
-				$keyval = "psi.FileSystem.Mount.$diskid.@attributes.Percent";
-				$retarr['data'][$val['index']]['dataPoints'][$count] = ["x" => $key, "y" => (int) $row[$keyval]];
+				$y = $pctByMount[$val['MountPoint']] ?? (int) ($row["psi.FileSystem.Mount.$diskid.@attributes.Percent"] ?? 0);
+				$retarr['data'][$val['index']]['dataPoints'][$count] = ["x" => $key, "y" => $y];
 			}
 			$count++;
 		}
